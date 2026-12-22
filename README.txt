@@ -16,4 +16,10 @@ Order to run the scripts:
 10. logloss.py        log-loss
 common.py and shaplib.py are helper files used by the others.
 predict_malignancy.py: calculator for the final ridge equation.
-build_paper2.py, build_report.py, docx_helpers.py: build the Word files.
+docx_helpers.py: helper for the draft generators.
+verify_packages.py: cross-check with the pmsampsize and shap packages.
+build_paper2.py, build_report.py generate first drafts only; the final Word files were edited afterwards.
+
+Notes:
+- Run stageA_cv.py before the draft generators (they need oof_predictions.npz).
+- The final equation comes from LogisticRegressionCV (ridge, C = 1.0) with scikit-learn 1.9.1. Other software or solvers can give coefficients that differ by about 1%, with practically the same predictions.

@@ -1,7 +1,7 @@
 """Riley et al. (2019, 2020) sample size criteria for a binary-outcome model.
-Own implementation (pmsampsize package is not installed here).
+Own implementation; criteria 1, 3 and 4 below are cross-checked with pmsampsize in verify_packages.py.
 Criteria: (1) precise overall risk (margin of error <= 0.05),
-          (2) mean absolute prediction error MAPE <= 0.05 (Riley 2019 formula),
+          (2) mean absolute prediction error MAPE <= 0.05 (van Smeden et al., 2019 formula),
           (3) shrinkage S >= 0.90,
           (4) small optimism in Nagelkerke R2 (<= 0.05).
 """

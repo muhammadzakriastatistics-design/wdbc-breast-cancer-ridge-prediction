@@ -51,7 +51,7 @@ P('~Data rules that were followed.~ (1) Baseline predictor rule: all predictors 
 
 H('3. Phase 2: Sample size audit')
 P('~Why 10 events per variable is not enough.~ The rule ignores how common the outcome is and how strong the predictors are, and it counts only the variables in the final model. Over-fitting depends on all parameters that were examined, including spline terms, interactions and screened variables. The rule can therefore be too small for weak predictors and too large for strong ones.')
-P('~The four criteria.~ For a binary outcome: (1) the overall risk is estimated with a margin of error of at most 0.05, which needs n = (1.96/0.05)² × φ(1−φ) patients; (2) the mean absolute prediction error is at most 0.05; (3) the expected shrinkage S is at least 0.90; (4) the difference between the apparent and the adjusted Nagelkerke R² is at most 0.05. Here φ is the outcome prevalence (' + f'{100*PHI:.1f}%' + '). The pmsampsize program could not be installed, so the formulas were coded in samplesize.py.')
+P('~The four criteria.~ Following Riley et al. (2019, 2020), for a binary outcome: (1) the overall risk is estimated with a margin of error of at most 0.05, which needs n = (1.96/0.05)² × φ(1−φ) patients; (2) the mean absolute prediction error is at most 0.05; (3) the expected shrinkage S is at least 0.90; (4) the difference between the apparent and the adjusted Nagelkerke R² is at most 0.05. Here φ is the outcome prevalence (' + f'{100*PHI:.1f}%' + '). The pmsampsize program could not be installed, so the formulas were coded in samplesize.py.')
 rows = []
 for lab, r2 in [('15% of max R2cs', 0.15 * max_r2cs(PHI)), ('30% of max R2cs', 0.30 * max_r2cs(PHI)), ('Nagelkerke R2 = 0.80', 0.5864269285223298)]:
     for Pn in (10, 30, 55):
@@ -66,7 +66,7 @@ T('What is learned from data, and where', ['Operation', 'Learned from', 'Done in
  ['Interaction products (standardised)', 'Training part only', 'Yes'], ['Penalty strength and mixing value', 'Inner 5-fold CV in the training part', 'Yes'],
  ['Machine learning hyperparameters', 'Inner 5-fold CV in the training part', 'Yes'], ['Choice of final model', 'Pre-set rule applied to outer results', 'Rule fixed before results'],
  ['Choice of the ten predictors', 'Sample size limit, not outcome', 'Fixed before analysis']], [2.7, 2.2, 1.4], left=(0, 1, 2))
-P('~Missing data.~ None of the 569 patients had a missing value, so no imputation was needed. The plan in case of missing values was multiple imputation by chained equations, an imputation model with all predictors and the outcome, and pooling by Rubin\'s rules. Complete-case analysis would have been avoided.')
+P('~Missing data.~ None of the 569 patients had a missing value, so no imputation was needed. The plan in case of missing values was multiple imputation by chained equations, an imputation model with all candidate predictors, the outcome and any non-linear terms (such as spline terms), and pooling by Rubin\'s rules. Complete-case analysis would have been avoided.')
 P('~Leakage.~ Each model is a pipeline (scaler, then model), and the whole pipeline is fitted again in each training fold or bootstrap sample. The test part is used only to predict. Leakage is a common cause of results that look too good (Kapoor & Narayanan, 2023).')
 
 H('5. Phase 4: Comparative model development')
@@ -76,7 +76,7 @@ T('Models and tuning grids', ['Model', 'Predictors', 'Tuning (inner 5-fold CV, l
  ['Random forest', '10 linear', '300 trees; depth 3, 6, none; minimum leaf 1, 3, 5'], ['Gradient boosting (histogram)', '10 linear', 'Learning rate 0.03, 0.1; depth 2, 3; 100 or 300 iterations; L2 = 1'],
  ['Support vector machine (RBF)', '10 linear', 'C 0.1, 1, 10; gamma 0.01, 0.03, 0.1; Platt scaling'], ['Size-only benchmark', 'Mean radius', 'None'],
  ['Ridge, LASSO, elastic net with all 30 features', '30 linear', 'Same C grid (sensitivity analysis)']], [2.3, 1.1, 2.9], size=8.5, left=(0, 1, 2))
-P('~Paradigm 1 (parametric).~ Logistic regression with ridge, LASSO or elastic net. No univariable p-value screening and no stepwise selection was used. ~Paradigm 2 (machine learning).~ Random forest, gradient boosting and a support vector machine. ~Non-linear terms and interactions~ were examined with the ridge models in rows 5 and 6 of the table above.')
+P('~Paradigm 1 (parametric).~ Logistic regression with ridge, LASSO or elastic net. No univariable p-value screening and no stepwise selection was used. ~Paradigm 2 (machine learning).~ Random forest, gradient boosting and a support vector machine. ~Non-linear terms and interactions~ were examined with the ridge models in rows 5 and 6 of the table above. Three-way and higher interactions were not added to the regression models because the data cannot support them (Table 3); random forest and gradient boosting can capture such interactions automatically.')
 P('~Final model rule (fixed in advance).~ Prefer a penalised logistic model, unless a machine learning model improves the cross-validated AUROC or lowers the Brier score by at least 0.01. Among penalised models take the lowest Brier score. Ridge was the best penalised model. The support vector machine lowered the Brier score by ' + f'{cv.loc["ridge","brier"]-cv.loc["svm","brier"]:.3f}' + ', which is above the margin, but ridge was kept because the difference is small compared with its uncertainty, the model is simpler and its equation can be published. This is a judgement and it is stated in the paper.')
 
 H('6. Phase 5: Validation, performance and explainability')
@@ -92,15 +92,15 @@ P(f'~Explainability.~ Mean absolute SHAP values of the ridge model were largest 
 F('fig_shap_svm.png', 'SHAP summary plot of the support vector machine (Monte Carlo estimate)', 6.0)
 
 H('7. Phase 6: Clinical utility, FAIR-AI governance and open science')
-P('~Decision curve analysis.~ Net benefit = TP/n − FP/n × pt/(1 − pt), computed from out-of-fold predictions at thresholds from 1% to 99%. The point estimate for the ridge model was higher than "treat all" and "treat none" at every threshold. A 95% bootstrap band (500 samples) was added to the plot. The band is above both default strategies from a threshold of 9% upwards, and overlaps the treat-all line at thresholds of 1% to 8%. At a threshold of 10% the net benefit was 0.351 against 0.303 for treat all.')
+P('~Decision curve analysis.~ Net benefit = TP/n − FP/n × pt/(1 − pt), computed from out-of-fold predictions at thresholds from 1% to 99% (net benefit is not defined at exactly 0% and 100%). The point estimate for the ridge model was higher than "treat all" and "treat none" at every threshold. A 95% bootstrap band (500 samples) was added to the plot. The band is above both default strategies from a threshold of 9% upwards, and overlaps the treat-all line at thresholds of 1% to 8%. At a threshold of 10% the net benefit was 0.351 against 0.303 for treat all.')
 F('fig5_dca.png', 'Decision curves from out-of-fold predictions', 6.0)
 T('FAIR-AI style qualitative appraisal', ['Domain', 'Judgement', 'Reason'], [
  ['Algorithmic bias', 'Cannot be judged', 'No demographic variables; data do not say who is represented (Alderman et al., 2025).'],
  ['Subgroup performance parity', 'Not tested', 'No age, sex or ethnicity in the data.'],
  ['Automation risk', 'Moderate if used alone', 'Very high AUROC could lead to too much trust; the model should support the pathologist.'],
  ['Risk of bias (PROBAST+AI domains)', 'Unclear to moderate', 'Participants, reference standard and assessors not described; sample size borderline; no external validation (Moons et al., 2025).']], [1.8, 1.3, 3.2], size=9, left=(0, 1, 2))
-P('~Published equation.~ logit(p) = ' + f'{meta["intercept_orig"]:.6g}' + ' ' + ' '.join(f'{"+" if bb >= 0 else "−"} {abs(bb):.6g} × {n.replace("mean ", "").replace(" ", "_")}' for n, bb in zip(coef.predictor, coef.beta_orig)) + '; p = 1/(1 + exp(−logit(p))). The predictors are on their original scale. The script predict_malignancy.py gives the same result as the equation.')
-P('~Open science.~ All code, result tables and figures are in the supplementary zip file. The code and data will be shared by the author if they are requested. The data are public.')
+P('~Published equation.~ logit(p) = ' + f'{meta["intercept_orig"]:.6g}' + ' ' + ' '.join(f'{"+" if bb >= 0 else "−"} {abs(bb):.6g} × {n.replace("mean ", "").replace(" ", "_")}' for n, bb in zip(coef.predictor, coef.beta_orig)) + '; p = 1/(1 + exp(−logit(p))). The predictors are on their original scale. The script predict_malignancy.py gives the same result as the equation. The coefficients are those of the model fitted by the code in the repository (scikit-learn 1.9.1); other software or solver settings can give coefficients that differ slightly (by about 1%) with practically the same predictions.')
+P('~Open science.~ All code, result tables and figures are in the supplementary zip file and in a public repository at [INSERT GITHUB OR OSF LINK HERE]. The data file used and the calculator script (predict_malignancy.py) are in the same repository. The data are public.')
 
 H('8. Reproducibility')
 T('Order of the scripts', ['Step', 'Script', 'What it does'], [
@@ -131,7 +131,9 @@ refs = [
  'Efthimiou, O., Seo, M., Chalkou, K., Debray, T., Egger, M., & Salanti, G. (2024). Developing clinical prediction models: A step-by-step guide. ~BMJ, 386~, Article e078276. https://doi.org/10.1136/bmj-2023-078276',
  'Kapoor, S., & Narayanan, A. (2023). Leakage and the reproducibility crisis in machine-learning-based science. ~Patterns, 4~(9), Article 100804. https://doi.org/10.1016/j.patter.2023.100804',
  'Moons, K. G. M., Damen, J. A. A., Kaul, T., Hooft, L., Andaur Navarro, C., Dhiman, P., Beam, A. L., Van Calster, B., Celi, L. A., Denaxas, S., Denniston, A. K., Ghassemi, M., Heinze, G., Kengne, A. P., Maier-Hein, L., Liu, X., Logullo, P., McCradden, M. D., Liu, N., . . . van Smeden, M. (2025). PROBAST+AI: An updated quality, risk of bias, and applicability assessment tool for prediction models using regression or artificial intelligence methods. ~BMJ, 388~, Article e082505. https://doi.org/10.1136/bmj-2024-082505',
+ 'Riley, R. D., Ensor, J., Snell, K. I. E., Harrell, F. E., Jr., Martin, G. P., Reitsma, J. B., Moons, K. G. M., Collins, G., & van Smeden, M. (2020). Calculating the sample size required for developing a clinical prediction model. ~BMJ, 368~, Article m441. https://doi.org/10.1136/bmj.m441',
+ 'Riley, R. D., Snell, K. I. E., Ensor, J., Burke, D. L., Harrell, F. E., Jr., Moons, K. G. M., & Collins, G. S. (2019). Minimum sample size for developing a multivariable prediction model: Part II \u2013 binary and time-to-event outcomes. ~Statistics in Medicine, 38~(7), 1276\u20131296. https://doi.org/10.1002/sim.7992',
  'Wolberg, W., Mangasarian, O., Street, N., & Street, W. (1993). ~Breast Cancer Wisconsin (Diagnostic)~ [Data set]. UCI Machine Learning Repository. https://doi.org/10.24432/C5DW2B']
 for r in refs:
     p = P(r, size=12, align='l', after=6, ls=1.15); p.paragraph_format.left_indent = Cm(1.27); p.paragraph_format.first_line_indent = Cm(-1.27)
-d.save('Master_Technical_Report.docx'); print('saved')
+d.save('Master_Technical_Report_Corrected.docx'); print('saved')
