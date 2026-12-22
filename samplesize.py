@@ -21,9 +21,8 @@ def n_crit1_shrinkage(P, r2cs_adj, S=0.90):
 
 def n_crit2_optimism(P, r2cs_adj, phi, S=0.90, delta=0.05):
     mx = max_r2cs(phi)
-    r2cs_app = r2cs_adj / S
     Sp = r2cs_adj / (r2cs_adj + delta * mx)
-    return P / ((Sp - 1) * np.log(1 - r2cs_app / Sp))
+    return P / ((Sp - 1) * np.log(1 - r2cs_adj / Sp))
 
 
 def n_crit3_intercept(phi, margin=0.05):
